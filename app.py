@@ -41,6 +41,12 @@ def get_horoscope_api():
     except Exception as e:
         return "Une énergie sereine vous accompagne aujourd'hui, prenez le temps de respirer."
 
+@app.route('/apple-touch-icon.png')
+@app.route('/apple-touch-icon-precomposed.png')
+def icone_iphone():
+    # L'iPhone cherche aussi son icône à la racine du site
+    return app.send_static_file('Images/apple-touch-icon.png')
+
 @app.route('/')
 def home():
     now = datetime.now()
