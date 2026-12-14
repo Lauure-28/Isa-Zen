@@ -11,8 +11,14 @@
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
   
+  <!-- Icône d'appli (écran d'accueil du téléphone) -->
   <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
   <meta name="theme-color" content="#537e6d">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='Images/icon-192.png') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='Images/icon-192.png') }}">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Isa-Zen">
 
   <style>
     :root {
