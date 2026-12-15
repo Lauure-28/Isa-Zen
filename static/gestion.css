@@ -100,3 +100,11 @@
 .modes-g label:has(input:checked) { border-color: var(--sage-deep); background: #eef5ef; }
 #bloc-playlists[hidden], #bloc-videos[hidden], #label-suivre[hidden] { display: none; }
 .pl-deja { font-size: .75rem; color: var(--sage-deep); }
+.groupe-autres { margin: 1.4rem 0 0; }
+.titre-groupe { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .8rem; margin: 0 0 .7rem; font-size: 1rem; }
+.titre-groupe label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.titre-groupe input { width: 18px; height: 18px; accent-color: var(--sage-deep); }
+.titre-groupe span { font-size: .75rem; font-weight: 600; color: var(--sage-deep); }
+.carte-autre .carte-coche { display: block; cursor: pointer; }
+.carte-autre .dest-video { display: block; width: calc(100% - 28px); margin: 0 14px 12px; font: inherit; font-size: .75rem; padding: 6px 8px; border-radius: .7rem; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+.carte-autre .dest-video:disabled { opacity: .45; }

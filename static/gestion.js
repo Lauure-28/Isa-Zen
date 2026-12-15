@@ -171,6 +171,47 @@
       <option value="nouvelle">➕ Nouvelle catégorie…</option>`;
   }
 
+  // Où ranger une vidéo : sa catégorie (id), une nouvelle catégorie pour sa playlist ("pl:ID"), ou "" (à choisir)
+  function cleDe(v) {
+    if (v.categorie_id) return String(v.categorie_id);
+    if (v.proposee && v.proposee.categorie_id) return String(v.proposee.categorie_id);
+    if (v.proposee && v.proposee.playlist_id) return "pl:" + v.proposee.playlist_id;
+    return "";
+  }
+
+  function nouvellesPlaylists(a) {
+    const m = new Map();
+    a.videos.forEach((v) => { if (v.proposee && v.proposee.playlist_id) m.set(v.proposee.playlist_id, v.proposee.nouvelle); });
+    return m;
+  }
+
+  function optionsDestination(p, a, cle) {
+    const nouv = nouvellesPlaylists(a);
+    return `<option value=""${cle ? "" : " selected"}>❔ Catégorie à choisir</option>` +
+      p.categories.map((c) => `<option value="${c.id}"${cle === String(c.id) ? " selected" : ""}>${esc(c.nom)}</option>`).join("") +
+      [...nouv].map(([id, titre]) => `<option value="pl:${esc(id)}"${cle === "pl:" + id ? " selected" : ""}>➕ Nouvelle : ${esc(titre)}</option>`).join("");
+  }
+
+  function groupesAutres(p, a) {
+    const nouv = nouvellesPlaylists(a);
+    const groupes = new Map();
+    for (const v of a.videos) {
+      const cle = cleDe(v);
+      if (!groupes.has(cle)) groupes.set(cle, []);
+      groupes.get(cle).push(v);
+    }
+    const ordre = [...p.categories.map((c) => String(c.id)), ...[...nouv.keys()].map((id) => "pl:" + id), ""];
+    return ordre.filter((cle) => groupes.has(cle)).map((cle) => {
+      const c = p.categories.find((x) => String(x.id) === cle);
+      return {
+        cle,
+        videos: groupes.get(cle),
+        titre: c ? c.nom : cle ? `➕ Nouvelle catégorie : ${nouv.get(cle.slice(3))}` : "❔ Pas de playlist sur YouTube",
+        aide: c ? "" : cle ? "sera créée d'après sa playlist YouTube" : "choisis leur catégorie sous chaque vidéo",
+      };
+    });
+  }
+
   function rendreAutres(pid) {
     const zone = $("#zone-autres");
     if (zone.hidden || etat().pid !== pid) return;
@@ -188,19 +229,31 @@
       html += `<div class="barre-choix">
         <label><input type="checkbox" id="tout-cocher"> Tout cocher</label>
         <span id="nb-cochees" style="font-size:.82rem">0 cochée</span>
-        <select id="cat-cible" aria-label="Catégorie">${choixCategories(p)}</select>
+        <select id="cat-cible" aria-label="Catégorie">
+          <option value="" selected>📂 Chacune dans sa catégorie</option>
+          <optgroup label="Tout mettre dans…">${p.categories.map((c) => `<option value="${c.id}">${esc(c.nom)}</option>`).join("")}
+          <option value="nouvelle">➕ Nouvelle catégorie…</option></optgroup>
+        </select>
         <input type="text" id="cat-nouvelle" placeholder="Nom de la nouvelle catégorie" hidden>
         <button type="button" class="bouton-g plein" id="ajouter-cochees" disabled>➕ Ajouter</button>
         <button type="button" class="bouton-g" id="masquer-cochees" disabled title="Elles ne seront plus proposées">🙈 Pas intéressée</button>
       </div>
       <p class="aide-g">${pluriel(a.videos.length, "vidéo")} de ${esc(p.nom)} ${a.videos.length > 1 ? "ne sont" : "n'est"} pas encore sur le site.
-        Coche celles à garder. Celles d'une playlist suivie (🔁) sont déjà cochées et rangées dans leur catégorie.</p>
-      <div class="grille-videos">${a.videos.map((v) => `<label class="vignette-video carte-autre">
-          <input type="checkbox" data-coche="${esc(v.id)}"${v.categorie_id ? " checked" : ""}>
-          <span class="vignette-image"><img src="${image(v.id)}" alt="" loading="lazy"></span>
-          <span class="vignette-titre" style="padding-right:14px">${esc(v.titre)}</span>
-          <span class="source">${v.categorie_id ? `🔁 ${esc(v.source)}` : ""}${v.duree ? ` · ${duree(v.duree)}` : ""}</span>
-        </label>`).join("")}</div>`;
+        Coche celles à garder : elles sont déjà regroupées dans la catégorie qui correspond à leur playlist sur YouTube.
+        Tu peux changer la catégorie sous chaque vidéo.</p>
+      ${groupesAutres(p, a).map((g) => `<section class="groupe-autres">
+        <h3 class="titre-groupe"><label><input type="checkbox" data-coche-groupe> ${esc(g.titre)}</label>
+          <span>${pluriel(g.videos.length, "vidéo")}${g.aide ? ` · ${g.aide}` : ""}</span></h3>
+        <div class="grille-videos">${g.videos.map((v) => `<div class="vignette-video carte-autre">
+          <label class="carte-coche">
+            <input type="checkbox" data-coche="${esc(v.id)}"${v.categorie_id ? " checked" : ""}>
+            <span class="vignette-image"><img src="${image(v.id)}" alt="" loading="lazy"></span>
+            <span class="vignette-titre" style="padding-right:14px">${esc(v.titre)}</span>
+            <span class="source">${v.categorie_id ? `🔁 ${esc(v.source)}` : ""}${v.duree ? `${v.categorie_id ? " · " : ""}${duree(v.duree)}` : ""}</span>
+          </label>
+          <select class="dest-video" data-dest="${esc(v.id)}" aria-label="Catégorie de cette vidéo">${optionsDestination(p, a, cleDe(v))}</select>
+        </div>`).join("")}</div>
+      </section>`).join("")}`;
     } else if (a.chaine_connue) {
       html += `<p class="message-g">🎉 Toutes les vidéos récentes de ${esc(p.nom)} sont déjà sur le site.</p>`;
     }
@@ -225,11 +278,18 @@
     $("#masquer-cochees").disabled = !n;
     const sel = $("#cat-cible");
     $("#cat-nouvelle").hidden = sel.value !== "nouvelle";
-    const pret = n && sel.value && (sel.value !== "nouvelle" || $("#cat-nouvelle").value.trim());
-    const pid = etat().pid;
-    const toutesSuivies = n && cochees().every((id) => (autres[pid].videos.find((v) => v.id === id) || {}).categorie_id);
-    $("#ajouter-cochees").disabled = !(pret || toutesSuivies);
+    $$("#zone-autres .dest-video").forEach((d) => { d.disabled = !!sel.value; });
+    $$("#zone-autres .groupe-autres").forEach((g) => {
+      const cases = $$("[data-coche]", g);
+      const c = $("[data-coche-groupe]", g);
+      c.checked = cases.every((x) => x.checked);
+      c.indeterminate = !c.checked && cases.some((x) => x.checked);
+    });
+    const sansCategorie = cochees().filter((id) => !$(`#zone-autres [data-dest="${CSS.escape(id)}"]`).value).length;
+    const pret = n && (sel.value ? (sel.value !== "nouvelle" || $("#cat-nouvelle").value.trim()) : !sansCategorie);
+    $("#ajouter-cochees").disabled = !pret;
     $("#ajouter-cochees").textContent = n ? `➕ Ajouter ${n}` : "➕ Ajouter";
+    $("#ajouter-cochees").title = !sel.value && sansCategorie ? `${pluriel(sansCategorie, "vidéo cochée")} sans catégorie : choisis-la sous la vidéo` : "";
   }
 
   async function ajouterCochees() {
@@ -239,11 +299,11 @@
     const sel = $("#cat-cible").value;
     const bouton = $("#ajouter-cochees");
     bouton.disabled = true; bouton.textContent = "Ajout…";
-    // on regroupe par catégorie : celle choisie, sinon celle de sa playlist suivie
+    // on regroupe par catégorie : celle choisie en haut, sinon celle choisie sous chaque vidéo
     const groupes = new Map();
     for (const id of ids) {
       const v = a.videos.find((x) => x.id === id);
-      const cible = sel || String(v.categorie_id);
+      const cible = sel || $(`#zone-autres [data-dest="${CSS.escape(id)}"]`).value;
       if (!groupes.has(cible)) groupes.set(cible, []);
       groupes.get(cible).push(v);
     }
@@ -252,7 +312,9 @@
       for (const [cible, videos] of groupes) {
         const corps = { personne_id: pid, videos };
         if (cible === "nouvelle") corps.nouvelle_categorie = $("#cat-nouvelle").value.trim();
-        else corps.categorie_id = Number(cible);
+        else if (cible.startsWith("pl:")) {
+          Object.assign(corps, { nouvelle_categorie: nouvellesPlaylists(a).get(cible.slice(3)), playlist_id: cible.slice(3), suivre: true });
+        } else corps.categorie_id = Number(cible);
         const r = await api("/api/ajouter", corps);
         total += r.ajoutees; derniere = r.categorie_id;
       }
@@ -630,6 +692,14 @@
   document.addEventListener("change", async (e) => {
     const t = e.target;
     if (t.matches("#zone-autres [data-coche]")) { majChoix(); return; }
+    if (t.matches("#zone-autres [data-coche-groupe]")) {
+      $$("[data-coche]", t.closest(".groupe-autres")).forEach((c) => (c.checked = t.checked)); majChoix(); return;
+    }
+    if (t.matches("#zone-autres .dest-video")) {
+      const c = $(`#zone-autres [data-coche="${CSS.escape(t.dataset.dest)}"]`);
+      if (t.value) c.checked = true;
+      majChoix(); return;
+    }
     if (t.id === "tout-cocher") { $$("#zone-autres [data-coche]").forEach((c) => (c.checked = t.checked)); majChoix(); return; }
     if (t.id === "cat-cible") { majChoix(); if (t.value === "nouvelle") $("#cat-nouvelle").focus(); return; }
     if (t.dataset.deplacer && t.value) {

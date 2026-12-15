@@ -6,6 +6,8 @@ from datetime import datetime, date
 import random
 import os
 import secrets
+import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from data import VIDEOS_DATA
 import base
@@ -320,8 +322,81 @@ def api_autres(pid):
     deja = base.videos_de(pid)
     ignorees = base.ignorees_de(pid)
     autres = [v for v in trouvees.values() if v["id"] not in deja and v["id"] not in ignorees]
+    if url and any(not v["categorie_id"] for v in autres):
+        try:
+            _proposer_categories(base.personne(pid), url, autres, forcer)
+        except Exception:   # une proposition ratée ne doit pas tout bloquer
+            pass
     return jsonify(videos=autres, fin=fin, chaine_connue=bool(url), probleme=probleme,
                    nb_ignorees=len(ignorees), personne=base.personne(pid))
+
+
+def _simplifier(nom):
+    """« 🧘 Méditations guidées » et « MÉDITATIONS GUIDÉES » → « meditations guidees »."""
+    nom = unicodedata.normalize("NFKD", nom.lower())
+    nom = "".join(c for c in nom if c.isalnum() or c == " ")
+    return " ".join(nom.split())
+
+
+def _racines(nom):
+    return {m[:4] for m in _simplifier(nom).split() if len(m) > 3}
+
+
+def _proposer_categories(p, url, videos, forcer=False):
+    """Pour chaque vidéo pas encore rangée : la catégorie où la mettre,
+    d'après la playlist de la chaîne qui la contient."""
+    playlists = youtube.en_memoire(("playlists", url), lambda: youtube.lire_playlists_chaine(url), forcer)[:60]
+    if not playlists:
+        return
+
+    def lire(pl):
+        try:
+            return pl, youtube.en_memoire(("pl", pl["id"]), lambda: youtube.lire_playlist(pl["id"], 300), forcer)["videos"]
+        except ErreurYouTube:
+            return pl, []
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        contenus = list(pool.map(lire, playlists))
+
+    # Chaque playlist → une catégorie du créateur : même playlist, même nom,
+    # ou celle qui contient déjà la plupart de ses vidéos
+    cats = p["categories"]
+    ids_cat = {c["id"]: set() for c in cats}
+    for vid, cid in base._faire("SELECT video_id, categorie_id FROM videos WHERE categorie_id IN (SELECT id FROM categories WHERE personne_id = ?)", (p["id"],)):
+        ids_cat[cid].add(vid)
+    cible = {}   # playlist_id -> (categorie_id ou None, titre)
+    for pl, vids in contenus:
+        ids = {v["id"] for v in vids}
+        c = next((c for c in cats if c["playlist_id"] == pl["id"]), None)
+        if not c:
+            nom = _simplifier(pl["titre"])
+            c = next((c for c in cats if nom and _simplifier(c["nom"]) == nom), None)
+        if not c:   # noms proches : « Soins Énergétiques Intemporels » ≈ « 💫 Soin énergétique »
+            mots_pl = _racines(pl["titre"])
+            c = next((c for c in cats if _racines(c["nom"]) and _racines(c["nom"]) <= mots_pl
+                      and len(_racines(c["nom"])) * 2 >= len(mots_pl)), None)
+        if not c and ids:
+            commun, meilleure = max(((len(ids & ids_cat[c["id"]]), c) for c in cats), default=(0, None), key=lambda x: x[0])
+            if commun >= 2 and commun >= len(ids) * 0.3:
+                c = meilleure
+        cible[pl["id"]] = (c["id"] if c else None, pl["titre"], len(ids))
+
+    # Pour chaque vidéo : de préférence une catégorie qui existe déjà,
+    # sinon la plus petite playlist qui la contient (la plus précise)
+    ou = {}
+    for pl, vids in contenus:
+        for v in vids:
+            ou.setdefault(v["id"], []).append(pl["id"])
+    noms = {c["id"]: c["nom"] for c in cats}
+    for v in videos:
+        if v["categorie_id"] or v["id"] not in ou:
+            continue
+        choix = sorted(ou[v["id"]], key=lambda pid_: (cible[pid_][0] is None, cible[pid_][2]))[0]
+        cid, titre, _ = cible[choix]
+        if cid:
+            v["proposee"] = {"categorie_id": cid, "nom": noms[cid]}
+        else:
+            v["proposee"] = {"nouvelle": titre, "playlist_id": choix}
 
 
 @app.route("/api/ignorer", methods=["POST"])
