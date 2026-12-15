@@ -252,6 +252,14 @@
       background: var(--sage); color: var(--sage-deep); font-size: .7rem; font-weight: 700; transition: background .2s;
     }
     .menu-auteur:hover .avatar { background: #fff; }
+    .avatar-photo { object-fit: cover; padding: 0; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); }
+    .vue-identite { display: flex; align-items: center; gap: 1.1rem; }
+    .vue-photo {
+      flex: 0 0 auto; width: 78px; height: 78px; border-radius: 50%; object-fit: cover; margin-top: .9rem;
+      border: 3px solid rgba(255,255,255,.85); box-shadow: 0 8px 20px rgba(0,0,0,.18);
+    }
+    .vue-photo[hidden] { display: none; }
+    @media (max-width: 640px) { .vue-photo { width: 58px; height: 58px; } }
     .menu-item.actif .avatar { background: rgba(255,255,255,.22); color: #fff; }
 
     /* ===== Pastilles de catégories ===== */
@@ -342,7 +350,7 @@
         <p class="menu-titre">Créateurs</p>
         {% for p in personnes %}
             <button type="button" class="menu-item menu-auteur" data-vue="auteur" data-pid="{{ p.id }}" data-auteur="{{ p.nom }}">
-                <span class="avatar" aria-hidden="true"></span>
+                {% if p.avatar %}<img class="avatar avatar-photo" src="{{ p.avatar }}" alt="" referrerpolicy="no-referrer">{% else %}<span class="avatar" aria-hidden="true"></span>{% endif %}
                 <span class="menu-nom">{{ p.nom }}</span>
                 {% if gestion %}<span class="nouveaux" hidden title="Nouvelles vidéos sur sa chaîne"></span>{% endif %}
             </button>
@@ -389,9 +397,14 @@
      <section class="vue-videos" id="vue-videos" hidden>
       <div class="vue-tete">
         <button type="button" class="retour" data-vue="accueil">‹ Accueil</button>
-        <p class="vue-auteur" id="vue-auteur"></p>
-        <h2 class="font-fraunces" id="vue-titre"></h2>
-        <p class="vue-nb" id="vue-nb"></p>
+        <div class="vue-identite">
+          <img class="vue-photo" id="vue-photo" alt="" referrerpolicy="no-referrer" hidden>
+          <div>
+            <p class="vue-auteur" id="vue-auteur"></p>
+            <h2 class="font-fraunces" id="vue-titre"></h2>
+            <p class="vue-nb" id="vue-nb"></p>
+          </div>
+        </div>
       </div>
       <div class="pastilles" id="pastilles" role="group" aria-label="Catégories"></div>
       {% if gestion %}<div class="zone-gestion" id="zone-gestion"></div>{% endif %}
@@ -680,7 +693,15 @@
         const mots = nom.split(/\s+/).filter(m => m.length > 2);
         return (mots.length ? mots : [nom]).slice(0, 2).map(m => m[0]).join('').toUpperCase();
       };
-      document.querySelectorAll('.menu-auteur').forEach(b => { b.querySelector('.avatar').textContent = initiales(b.dataset.auteur); });
+      document.querySelectorAll('.menu-auteur span.avatar').forEach(a => { a.textContent = initiales(a.closest('.menu-auteur').dataset.auteur); });
+      // Si une photo YouTube ne se charge pas, on remet les initiales
+      document.querySelectorAll('.menu-auteur img.avatar').forEach(img => img.addEventListener('error', () => {
+        const s = document.createElement('span');
+        s.className = 'avatar';
+        s.textContent = initiales(img.closest('.menu-auteur').dataset.auteur);
+        img.replaceWith(s);
+      }));
+      document.getElementById('vue-photo').addEventListener('error', e => { e.target.hidden = true; });
 
       function pastille(texte, nb, active, cid) {
         const p = document.createElement('button');
@@ -694,7 +715,9 @@
         return p;
       }
 
-      function montrerVue(sousTitre, titre, nb) {
+      function montrerVue(sousTitre, titre, nb, photo) {
+        const img = document.getElementById('vue-photo');
+        if (photo) { img.src = photo; img.hidden = false; } else { img.hidden = true; img.removeAttribute('src'); }
         document.getElementById('vue-auteur').textContent = sousTitre;
         document.getElementById('vue-titre').textContent = titre;
         document.getElementById('vue-nb').textContent = nbVideos(nb);
@@ -724,7 +747,7 @@
         p.categories.forEach(x => {
           if (x.videos.length || window.IsaZenGestion) pastilles.appendChild(pastille(x.nom, x.videos.length, x === c, x.id));
         });
-        montrerVue(c ? p.nom : '', c ? c.nom : p.nom, videosVue.length);
+        montrerVue(c ? p.nom : '', c ? c.nom : p.nom, videosVue.length, p.avatar);
         if (changeAuteur) vueVideos.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
 
