@@ -169,7 +169,58 @@ def api_analyser():
     for v in res["videos"]:
         v["deja"] = v["id"] in deja
     res["personne_id"] = pid
+    # Pour une chaîne : ses playlists, pour pouvoir en faire une catégorie chacune
+    res["playlists"] = []
+    if res["sorte"] == "chaine" and chaine.get("url"):
+        try:
+            res["playlists"] = youtube.en_memoire(("playlists", chaine["url"]),
+                                                  lambda: youtube.lire_playlists_chaine(chaine["url"]))
+        except ErreurYouTube:
+            pass
     return jsonify(res)
+
+
+@app.route("/api/ajouter-playlist", methods=["POST"])
+def api_ajouter_playlist():
+    """Une playlist d'une chaîne → une catégorie (la page les envoie une par une)."""
+    d = request.json or {}
+    playlist_id = youtube.id_playlist(d.get("playlist_id", ""))
+    if not playlist_id:
+        return _erreur("Playlist inconnue.")
+    try:
+        pl = youtube.lire_playlist(playlist_id)
+    except ErreurYouTube as e:
+        return _erreur(str(e))
+
+    pid = d.get("personne_id")
+    chaine = d.get("chaine") or {}
+    if not pid:
+        nom = (d.get("nouvelle_personne") or "").strip()
+        if not nom:
+            return _erreur("Choisis le créateur, ou écris le nom d'un nouveau.")
+        pid = base.trouver_personne(nom=nom) or base.creer_personne(
+            nom[:120], chaine.get("id", ""), chaine.get("url", ""), chaine.get("avatar", ""))
+    else:
+        pid = int(pid)
+        if not base.personne(pid):
+            return _erreur("Ce créateur n'existe plus.")
+    base.completer_personne(pid, chaine.get("id", ""), chaine.get("url", ""), chaine.get("avatar", ""))
+
+    # La catégorie qui suit déjà cette playlist (ou qui porte son nom), sinon une nouvelle
+    titre = (d.get("titre") or pl["titre"] or "Playlist").strip()[:120]
+    cats = base.personne(pid)["categories"]
+    cat = next((c for c in cats if c["playlist_id"] == playlist_id), None) or \
+        next((c for c in cats if c["nom"].strip().lower() == titre.lower()), None)
+    suivre = bool(d.get("suivre"))
+    if cat:
+        cid = cat["id"]
+        if suivre:
+            base.suivre_playlist(cid, playlist_id)
+    else:
+        cid = base.creer_categorie(pid, titre, playlist_id, suivre)
+    n = base.ajouter_videos(cid, pl["videos"])
+    youtube._memoire.clear()
+    return jsonify(ok=True, ajoutees=n, personne_id=pid, categorie_id=cid, total=len(pl["videos"]))
 
 
 @app.route("/api/ajouter", methods=["POST"])

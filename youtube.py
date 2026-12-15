@@ -142,6 +142,21 @@ def lire_chaine(url, debut=1, fin=100):
     return {"titre": chaine["nom"], "chaine": chaine, "videos": videos}
 
 
+def lire_playlists_chaine(url, maximum=200):
+    """Les playlists publiques d'une chaîne : [{"id", "titre"}], dans l'ordre de la chaîne."""
+    url = url.rstrip("/")
+    for fin_url in ("/videos", "/shorts", "/streams", "/featured", "/playlists"):
+        if url.endswith(fin_url):
+            url = url[: -len(fin_url)]
+    info = _lire(url + "/playlists", 1, maximum)
+    playlists = []
+    for e in info.get("entries") or []:
+        pid = e.get("id") or ""
+        if re.fullmatch(r"(PL|OL)[\w-]{10,}", pid):
+            playlists.append({"id": pid, "titre": (e.get("title") or "Playlist").strip()})
+    return playlists
+
+
 def lire_video(video_id):
     """Une vidéo seule : titre et chaîne grâce à oEmbed (rapide et fiable)."""
     try:

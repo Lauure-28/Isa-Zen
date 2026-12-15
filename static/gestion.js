@@ -342,12 +342,18 @@
     const sortes = { playlist: "📃 Playlist", video: "🎬 Vidéo", chaine: "📺 Chaîne" };
     const nouvelles = a.videos.filter((v) => !v.deja).length;
     const nomCatPropose = a.sorte === "playlist" ? a.titre : (a.sorte === "chaine" ? "Vidéos" : "");
+    const parPlaylists = a.sorte === "chaine" && (a.playlists || []).length > 0;
+    const modePlaylists = () => parPlaylists && $('[name="mode-ajout"]:checked', f).value === "playlists";
 
     f.innerHTML = `<div class="resume-g">
         <span class="etiquette">${sortes[a.sorte]}</span>
         <h3>${esc(a.titre)}</h3>
         <p>${nomChaine ? `de <b>${esc(nomChaine)}</b> · ` : ""}${pluriel(a.videos.length, "vidéo")}${a.videos.length - nouvelles ? ` dont ${a.videos.length - nouvelles} déjà sur le site` : ""}</p>
       </div>
+      ${parPlaylists ? `<div class="modes-g">
+        <label><input type="radio" name="mode-ajout" value="playlists" checked> 📂 <b>Une catégorie par playlist</b> (${pluriel(a.playlists.length, "playlist")})</label>
+        <label><input type="radio" name="mode-ajout" value="videos"> 🎬 ${a.videos.length > 1 ? `Ses ${a.videos.length} dernières vidéos` : "Sa dernière vidéo"} dans une seule catégorie</label>
+      </div>` : ""}
       <div class="champs-g">
         <label>Chez quel créateur ?
           <select id="choix-personne">
@@ -358,14 +364,27 @@
         <label id="label-nouvelle-personne"${pid ? " hidden" : ""}>Nom du nouveau créateur
           <input type="text" id="nouvelle-personne" value="${esc(nomChaine)}" maxlength="120">
         </label>
-        <label>Dans quelle catégorie ?
+        <label id="label-choix-categorie">Dans quelle catégorie ?
           <select id="choix-categorie"></select>
         </label>
         <label id="label-nouvelle-categorie">Nom de la nouvelle catégorie
           <input type="text" id="nouvelle-categorie" value="${esc(nomCatPropose)}" maxlength="120" placeholder="Ex. : 🎙️ Podcast, 🧘 Méditations…">
         </label>
-        ${a.sorte === "playlist" ? `<label class="case"><input type="checkbox" id="suivre" checked> 🔁 Suivre cette playlist : ses futures vidéos seront proposées toutes seules</label>` : ""}
+        ${a.sorte === "playlist" || parPlaylists ? `<label class="case" id="label-suivre"><input type="checkbox" id="suivre" checked> 🔁 Suivre ${parPlaylists ? "ces playlists : leurs" : "cette playlist : ses"} futures vidéos seront proposées toutes seules</label>` : ""}
       </div>
+      ${parPlaylists ? `<div id="bloc-playlists">
+        <div class="liste-ajout-tete">
+          <label><input type="checkbox" id="pl-tout" checked> Toutes les playlists</label>
+          <span id="pl-compte"></span>
+        </div>
+        <ul class="liste-ajout">
+          ${a.playlists.map((pl, i) => `<li><label>
+            <input type="checkbox" data-playlist="${i}" checked>
+            <span class="la-titre">📂 ${esc(pl.titre)} <em class="pl-deja" data-pl-deja="${esc(pl.id)}"></em></span>
+          </label></li>`).join("")}
+        </ul>
+      </div>` : ""}
+      <div id="bloc-videos"${parPlaylists ? " hidden" : ""}>
       <div class="liste-ajout-tete">
         <label><input type="checkbox" id="ajout-tout" checked> Tout cocher</label>
         <span id="ajout-compte"></span>
@@ -380,6 +399,7 @@
           </label>
         </li>`).join("")}
       </ul>
+      </div>
       <div class="ajout-bas">
         <button type="button" class="bouton-g" id="autre-lien">‹ Autre lien</button>
         <button type="submit" class="bouton-g plein" id="ajout-valider">Ajouter</button>
@@ -397,10 +417,29 @@
         (pidChoisi === pidPrevu && cidPrevu && cats.find((c) => c.id === cidPrevu)) || null;
       $("#choix-categorie").innerHTML = cats.map((c) => `<option value="${c.id}"${preferee && preferee.id === c.id ? " selected" : ""}>${esc(c.nom)}</option>`).join("") +
         `<option value=""${preferee ? "" : " selected"}>➕ Nouvelle catégorie…</option>`;
+      // les playlists qui ont déjà leur catégorie chez ce créateur : décochées
+      $$("[data-pl-deja]", f).forEach((em) => {
+        const c = cats.find((x) => x.playlist_id === em.dataset.plDeja);
+        em.textContent = c ? `(déjà là : « ${c.nom} », seules ses nouvelles vidéos seront ajoutées)` : "";
+        em.closest("label").querySelector("input").checked = !c;
+      });
       majNouvelleCat();
     };
-    const majNouvelleCat = () => { $("#label-nouvelle-categorie").hidden = !!$("#choix-categorie").value; majCompte(); };
+    const majNouvelleCat = () => {
+      const pl = modePlaylists();
+      $("#label-choix-categorie").hidden = pl;
+      $("#label-nouvelle-categorie").hidden = pl || !!$("#choix-categorie").value;
+      if (parPlaylists) { $("#bloc-playlists").hidden = !pl; $("#bloc-videos").hidden = pl; $("#label-suivre").hidden = !pl; }
+      majCompte();
+    };
     const majCompte = () => {
+      if (modePlaylists()) {
+        const n = $$("[data-playlist]:checked", f).length;
+        $("#pl-compte").textContent = `${n} cochée${n > 1 ? "s" : ""}`;
+        $("#ajout-valider").textContent = n ? `➕ Ajouter ${pluriel(n, "playlist")}` : "Rien de coché";
+        $("#ajout-valider").disabled = !n;
+        return;
+      }
       const n = $$("[data-ajout]:checked", f).length;
       $("#ajout-compte").textContent = `${n} cochée${n > 1 ? "s" : ""}`;
       $("#ajout-valider").textContent = n ? `➕ Ajouter ${pluriel(n, "vidéo")}` : "Rien de coché";
@@ -409,16 +448,56 @@
     $("#choix-personne").addEventListener("change", majCategories);
     $("#choix-categorie").addEventListener("change", majNouvelleCat);
     $("#ajout-tout").addEventListener("change", (e) => { $$("[data-ajout]:not(:disabled)", f).forEach((c) => (c.checked = e.target.checked)); majCompte(); });
-    f.addEventListener("change", (e) => { if (e.target.matches("[data-ajout]")) majCompte(); });
+    f.addEventListener("change", (e) => {
+      if (e.target.matches("[data-ajout], [data-playlist]")) majCompte();
+      if (e.target.name === "mode-ajout") majNouvelleCat();
+      if (e.target.id === "pl-tout") { $$("[data-playlist]", f).forEach((c) => (c.checked = e.target.checked)); majCompte(); }
+    });
     $("#autre-lien").addEventListener("click", () => { f.hidden = true; $("#ajout-lien").hidden = false; $("#lien").select(); });
     majCategories();
   }
 
   $("#ajout-lien").addEventListener("submit", (e) => { e.preventDefault(); lireLien($("#lien").value.trim()); });
 
+  // Une catégorie par playlist : on les envoie une par une (une grande chaîne peut en avoir beaucoup)
+  async function ajouterPlaylists() {
+    const a = analyse;
+    const f = $("#ajout-choix");
+    const choisies = $$("[data-playlist]:checked", f).map((c) => a.playlists[Number(c.dataset.playlist)]);
+    let pid = Number($("#choix-personne").value) || null;
+    const nouveau = $("#nouvelle-personne").value.trim();
+    const p = pid ? trouver(pid) : null;
+    const chaine = p && (p.chaine_id || p.chaine_url || a.personne_id !== pid) ? {} : a.chaine;
+    const suivre = $("#suivre").checked;
+    const bouton = $("#ajout-valider");
+    bouton.disabled = true;
+    let total = 0, faites = 0;
+    const ratees = [];
+    for (const pl of choisies) {
+      bouton.textContent = `📂 ${faites + 1}/${choisies.length} : ${pl.titre.slice(0, 30)}…`;
+      try {
+        const corps = { playlist_id: pl.id, titre: pl.titre, suivre, chaine };
+        if (pid) corps.personne_id = pid; else corps.nouvelle_personne = nouveau;
+        const r = await api("/api/ajouter-playlist", corps);
+        pid = r.personne_id;
+        total += r.ajoutees;
+      } catch (err) {
+        ratees.push(`${pl.titre} (${err.message})`);
+      }
+      faites++;
+    }
+    if (!pid) { toast("❌ " + (ratees[0] || "Rien n'a été ajouté.")); bouton.disabled = false; bouton.textContent = "Réessayer"; return; }
+    recharger(`✅ ${pluriel(choisies.length - ratees.length, "playlist")}, ${pluriel(total, "vidéo")} ajoutée${total > 1 ? "s" : ""}` +
+      (ratees.length ? ` · ⚠️ pas réussi : ${ratees.join(", ")}` : ""), `#p=${pid}`);
+  }
+
   $("#ajout-choix").addEventListener("submit", async (e) => {
     e.preventDefault();
     const a = analyse;
+    if (a.sorte === "chaine" && (a.playlists || []).length && $('[name="mode-ajout"]:checked').value === "playlists") {
+      ajouterPlaylists();
+      return;
+    }
     const corps = {
       videos: $$("[data-ajout]:checked").map((c) => a.videos[Number(c.dataset.ajout)]),
       chaine: a.chaine,
