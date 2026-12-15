@@ -242,6 +242,8 @@
     .menu-item.actif { background: var(--sage-deep); color: #fff; }
     .menu-item.actif .menu-nb { background: rgba(255,255,255,.22); color: #fff; }
     .menu-favoris { color: #c27a50; }
+    .lien-gestion { display: inline-block; margin: 1.4rem 10px .4rem; font-size: .7rem; color: #9db3a8; text-decoration: none; }
+    .lien-gestion:hover { color: var(--sage-deep); text-decoration: underline; }
     .menu-titre { margin: 4px 10px 6px; font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--sage-deep); }
     .menu-auteur { font-size: .87rem; line-height: 1.3; }
     .menu-nom { flex: 1; min-width: 0; }
@@ -352,6 +354,9 @@
             <a class="menu-item" href="/gestion/sortir">🔒 Quitter la gestion</a>
         {% endif %}
     </nav>
+    {% if not gestion %}
+        <a class="lien-gestion" href="/gestion" title="Gestion des vidéos">🔒 Gestion</a>
+    {% endif %}
    </aside>
 
    <!-- CONTENU PRINCIPAL -->
