@@ -22,6 +22,10 @@ VIDEOS_DATA = {
             {"id": "HShzrjE0gK8", "titre": "Relaxation et réconfort"}
         ],
         "🎙️ Podcast": [
+            {"id": "12nsiWjjo00", "titre": "Les tests de l’âme qui révèlent notre évolution"},
+            {"id": "tJ5A75Rwwbk", "titre": "Le Soul Mindset : voir sa vie autrement"},
+            {"id": "wYYv9YGQzO4", "titre": "Le tryptique de la manifestation"},
+            {"id": "dLuPtNy-2aQ", "titre": "Le chaos de la vie"},
             {"id": "nD1FQ77w_eA", "titre": "Ces attachements qui volent notre énergie"},
             {"id": "1l9thUF5_j4", "titre": "L’intention de votre âme avant de s’incarner"},
             {"id": "PFSVrZV7-6E", "titre": "Doit-on toujours souffrir pour évoluer ?"},
@@ -92,6 +96,7 @@ VIDEOS_DATA = {
             {"id": "xCwrKiuMwLs", "titre": "CHAKRA COURONNE : Les secrets pour une spiritualité plus profonde !"}
         ],
         "👁️ Intuition": [
+            {"id": "qpNQjQDin0k", "titre": "Le point commun de toutes les personnes intuitives"},
             {"id": "eDAmg92YwuU", "titre": "Ce que vos CAUCHEMARS essaient de vous dire (et que vous ignorez)"},
             {"id": "I8aCJCPll2I", "titre": "Vous ne recevez plus de signes ?"},
             {"id": "MCOWomhhh", "titre": "7 erreurs qui BLOQUENT votre INTUITION et comment les corriger"},
@@ -288,7 +293,22 @@ VIDEOS_DATA = {
             {"id": "Gty1TUTjomQ", "titre": "Libère ton potentiel"},
             {"id": "HvNrqerhNrs", "titre": "Comment activer une confiance en soi inébranlable"},
             {"id": "Nn_Ic9lyJPw", "titre": "Comment arrêter d'avoir peur du regard des autres"},
-            {"id": "IjWrFBtsV_s", "titre": "Comment te sentir enfin légitime et avancer sans attendre la permission des autres"}
+            {"id": "IjWrFBtsV_s", "titre": "Comment te sentir enfin légitime et avancer sans attendre la permission des autres"},
+			{"id": "gqbjJTBdAKc", "titre": "Libère tes pensées négatives avec l'hypnose guidée"},
+			{"id": "_LbcXv1AMeQ", "titre": "Reprogrammer ta peur de l'abandon avec l'hypnose"},
+			{"id": "5QRxT1-eW2M", "titre": "Séance d'hypnose pour un sommeil réparateur immédiat"},
+			{"id": "qMHN9pBWB-s", "titre": "Reprogramme ton subconscient pour ta mission de vie"},
+			{"id": "KCLhB0V0_Y0", "titre": "Reprogrammez votre esprit avec l'hypnose efficace!"},
+			{"id": "q4oAGS_MfYM", "titre": "Reprogrammez votre confiance grâce à l'hypnose"},
+			{"id": "9aGqC62DrUA", "titre": "Libère-toi du regard des autres avec l'hypnose"},
+			{"id": "aNr5UT3hQf0", "titre": "Retrouve ta mission de vie grâce à l'hypnose guidée"},
+			{"id": "zrQKKV6aQR4", "titre": "Reprogrammation express : Libère ton subconscient maintenant"},
+			{"id": "6JXND34fYsI", "titre": "Reprogrammez votre subconscient pour trouver votre mission de vie"},
+			{"id": "ySWhBfeBDwo", "titre": "Libère ton esprit : L'hypnose pour surmonter tes blocages"},
+			{"id": "Tfg-AzZblj8", "titre": "Libère ta peur et reprogramme ton échec avec hypnose"},
+			{"id": "btKJcEazczM", "titre": "Éveille ton subconscient et découvre ta mission de vie"},
+			{"id": "SPtUomMYobc", "titre": "Reprogramme ton subconscient et découvre ta mission de vie"},
+			{"id": "38PJC00UKps", "titre": "Reconnecte-toi à ta mission de vie en hypnose"},			
         ]
     },
     "Ambre Kouadio": {

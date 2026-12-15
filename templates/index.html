@@ -338,12 +338,19 @@
         <div class="sidebar-rule"></div>
 
         <p class="menu-titre">Créateurs</p>
-        {% for auteur in data.keys() %}
-            <button type="button" class="menu-item menu-auteur" data-vue="auteur" data-auteur="{{ auteur }}">
+        {% for p in personnes %}
+            <button type="button" class="menu-item menu-auteur" data-vue="auteur" data-pid="{{ p.id }}" data-auteur="{{ p.nom }}">
                 <span class="avatar" aria-hidden="true"></span>
-                <span class="menu-nom">{{ auteur }}</span>
+                <span class="menu-nom">{{ p.nom }}</span>
+                {% if gestion %}<span class="nouveaux" hidden title="Nouvelles vidéos sur sa chaîne"></span>{% endif %}
             </button>
         {% endfor %}
+        {% if gestion %}
+            <div class="sidebar-rule"></div>
+            <p class="menu-titre">Gestion</p>
+            <button type="button" class="menu-item" data-ouvrir-ajout>➕ Ajouter des vidéos</button>
+            <a class="menu-item" href="/gestion/sortir">🔒 Quitter la gestion</a>
+        {% endif %}
     </nav>
    </aside>
 
@@ -382,10 +389,12 @@
         <p class="vue-nb" id="vue-nb"></p>
       </div>
       <div class="pastilles" id="pastilles" role="group" aria-label="Catégories"></div>
+      {% if gestion %}<div class="zone-gestion" id="zone-gestion"></div>{% endif %}
       <label class="recherche">
         <span aria-hidden="true">🔍</span>
         <input type="search" id="recherche" placeholder="Rechercher une vidéo…" autocomplete="off">
       </label>
+      {% if gestion %}<div id="zone-autres" hidden></div>{% endif %}
       <div class="grille-videos" id="grille-videos"></div>
       <p class="vue-vide" id="vue-vide" hidden>Aucune vidéo ici pour le moment.</p>
       <button type="button" class="voir-plus" id="voir-plus" hidden>Voir plus de vidéos</button>
@@ -451,9 +460,7 @@
 
     </div>
    </main>
-   <script type="application/json" id="donnees-videos">{{ data | tojson }}</script>
-   {% set ordre_categories = {} %}{% for auteur, categories in data.items() %}{% set _ = ordre_categories.update({auteur: categories.keys() | list}) %}{% endfor %}
-   <script type="application/json" id="ordre-categories">{{ ordre_categories.values() | list | tojson }}</script>
+   <script type="application/json" id="donnees-videos">{{ personnes | tojson }}</script>
   </div>
 
   <!-- MODAL DE LA LETTRE AVEC TON TEXTE -->
@@ -610,7 +617,8 @@
       const majNbFavoris = () => { document.getElementById('nb-favoris').textContent = favoris.length; };
 
       // ===== Vidéos en vignettes =====
-      const DONNEES = JSON.parse(document.getElementById('donnees-videos').textContent || '{}');
+      // [{id, nom, categories: [{id, nom, videos: [{n, id, titre}]}]}], dans l'ordre du site
+      let PERSONNES = JSON.parse(document.getElementById('donnees-videos').textContent || '[]');
       const PAR_PAGE = 24;
       const vueAccueil = document.getElementById('vue-accueil');
       const vueVideos = document.getElementById('vue-videos');
@@ -625,6 +633,7 @@
         const div = document.createElement('div');
         div.className = 'vignette-video';
         div.dataset.id = v.id;
+        if (v.n) div.dataset.n = v.n;
         div.dataset.titre = v.titre;
         div.innerHTML =
           '<button type="button" class="vignette-ouvrir">' +
@@ -634,6 +643,7 @@
           '<button type="button" class="fav-star' + (estFavori(v.id) ? ' active' : '') + '" aria-label="Favori">★</button>';
         div.querySelector('img').src = 'https://i.ytimg.com/vi/' + encodeURIComponent(v.id) + '/mqdefault.jpg';
         div.querySelector('.vignette-titre').textContent = v.titre;
+        if (window.IsaZenGestion) window.IsaZenGestion.decorer(div, v);
         return div;
       }
 
@@ -656,16 +666,10 @@
       // ===== Créateurs et catégories en pastilles =====
       const pastilles = document.getElementById('pastilles');
       const nbVideos = n => n + ' vidéo' + (n > 1 ? 's' : '');
-      // tojson trie les clés : on garde l'ordre des catégories tel qu'écrit dans data.py
-      const ORDRE = JSON.parse(document.getElementById('ordre-categories').textContent || '[]');
-      const categoriesDe = auteur => {
-        const i = [...document.querySelectorAll('.menu-auteur')].findIndex(b => b.dataset.auteur === auteur);
-        return ORDRE[i] || Object.keys(DONNEES[auteur] || {});
-      };
-      const videosDe = (auteur, categorie) => ((DONNEES[auteur] || {})[categorie] || []).filter(v => v && v.id);
-      function toutesVideosDe(auteur) {
+      const trouver = pid => PERSONNES.find(p => p.id === pid);
+      function toutesVideosDe(p) {
         const vues = new Set();
-        return categoriesDe(auteur).flatMap(c => videosDe(auteur, c)).filter(v => !vues.has(v.id) && vues.add(v.id));
+        return p.categories.flatMap(c => c.videos).filter(v => v && v.id && !vues.has(v.id) && vues.add(v.id));
       }
       const initiales = nom => {
         const mots = nom.split(/\s+/).filter(m => m.length > 2);
@@ -673,11 +677,11 @@
       };
       document.querySelectorAll('.menu-auteur').forEach(b => { b.querySelector('.avatar').textContent = initiales(b.dataset.auteur); });
 
-      function pastille(texte, nb, active, categorie) {
+      function pastille(texte, nb, active, cid) {
         const p = document.createElement('button');
         p.type = 'button';
         p.className = 'pastille' + (active ? ' actif' : '');
-        p.dataset.categorie = categorie;
+        p.dataset.cid = cid;
         p.setAttribute('aria-pressed', active);
         p.innerHTML = '<span></span><span class="menu-nb"></span>';
         p.firstChild.textContent = texte;
@@ -693,30 +697,37 @@
         filtrer();
         vueAccueil.hidden = true;
         vueVideos.hidden = false;
+        if (window.IsaZenGestion) window.IsaZenGestion.apresVue();
       }
 
-      let auteurVue = '';
-      function afficherAuteur(auteur, categorie) {
-        const changeAuteur = vue !== 'auteur' || auteurVue !== auteur;
+      let pidVue = null, cidVue = 0;
+      function afficherAuteur(pid, cid) {
+        const p = trouver(pid);
+        if (!p) return;
+        const c = cid ? p.categories.find(x => x.id === cid) : null;
+        if (!c) cid = 0;
+        const changeAuteur = vue !== 'auteur' || pidVue !== pid;
         vue = 'auteur';
-        auteurVue = auteur;
-        document.querySelectorAll('.menu-item').forEach(b => b.classList.toggle('actif', b.dataset.auteur === auteur));
-        const tout = toutesVideosDe(auteur);
-        videosVue = categorie ? videosDe(auteur, categorie) : tout;
+        pidVue = pid;
+        cidVue = cid;
+        history.replaceState(null, '', '#p=' + pid + (cid ? '&c=' + cid : ''));
+        document.querySelectorAll('.menu-item').forEach(b => b.classList.toggle('actif', Number(b.dataset.pid) === pid));
+        const tout = toutesVideosDe(p);
+        videosVue = c ? c.videos : tout;
         pastilles.innerHTML = '';
-        pastilles.appendChild(pastille('Tout', tout.length, !categorie, ''));
-        categoriesDe(auteur).forEach(c => {
-          const n = videosDe(auteur, c).length;
-          if (n) pastilles.appendChild(pastille(c, n, c === categorie, c));
+        pastilles.appendChild(pastille('Tout', tout.length, !c, 0));
+        p.categories.forEach(x => {
+          if (x.videos.length || window.IsaZenGestion) pastilles.appendChild(pastille(x.nom, x.videos.length, x === c, x.id));
         });
-        montrerVue(categorie ? auteur : '', categorie || auteur, videosVue.length);
+        montrerVue(c ? p.nom : '', c ? c.nom : p.nom, videosVue.length);
         if (changeAuteur) vueVideos.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
 
       function afficher(bouton) {
-        if (bouton.dataset.vue === 'auteur') return afficherAuteur(bouton.dataset.auteur, '');
+        if (bouton.dataset.vue === 'auteur') return afficherAuteur(Number(bouton.dataset.pid), 0);
         vue = bouton.dataset.vue;
-        auteurVue = '';
+        pidVue = null; cidVue = 0;
+        history.replaceState(null, '', location.pathname);
         document.querySelectorAll('.menu-item').forEach(b => b.classList.toggle('actif', b.dataset.vue === vue));
         if (vue === 'accueil') { vueVideos.hidden = true; vueAccueil.hidden = false; return; }
         videosVue = favoris.slice();
@@ -727,7 +738,7 @@
 
       pastilles.addEventListener('click', e => {
         const p = e.target.closest('.pastille');
-        if (p) afficherAuteur(auteurVue, p.dataset.categorie);
+        if (p) afficherAuteur(pidVue, Number(p.dataset.cid));
       });
 
       document.querySelectorAll('[data-vue]').forEach(b => b.addEventListener('click', () => {
@@ -752,7 +763,25 @@
         }
       });
       majNbFavoris();
+
+      // Pour la gestion : ce que montre la page en ce moment
+      window.IsaZen = {
+        personnes: () => PERSONNES,
+        trouver,
+        etat: () => ({ vue, pid: pidVue, cid: cidVue }),
+        afficherAuteur,
+        rafraichir: () => { if (vue === 'auteur') afficherAuteur(pidVue, cidVue); },
+      };
+
+      // Revenir où on était (#p=3&c=12), par exemple après un ajout
+      const lieu = new URLSearchParams(location.hash.slice(1));
+      if (lieu.get('p')) afficherAuteur(Number(lieu.get('p')), Number(lieu.get('c')) || 0);
     });
   </script>
+  {% if gestion %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='gestion.css') }}">
+  <script type="application/json" id="alertes-gestion">{{ alertes | tojson }}</script>
+  <script src="{{ url_for('static', filename='gestion.js') }}"></script>
+  {% endif %}
  </body>
 </html>

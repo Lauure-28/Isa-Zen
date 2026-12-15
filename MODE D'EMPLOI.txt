@@ -1,0 +1,69 @@
+ISA-ZEN — MODE D'EMPLOI
+=======================
+
+Le site reste ouvert à tous pour REGARDER (pour maman, rien ne change).
+Pour AJOUTER, RANGER ou SUPPRIMER des vidéos, il faut entrer dans la « gestion ».
+
+
+▶ ENTRER DANS LA GESTION
+   Aller sur l'adresse du site suivie de  /gestion
+     en ligne :          https://isa-zen-9sqn.onrender.com/gestion
+     sur l'ordinateur :  http://localhost:5001/gestion   (code : laure)
+   Taper le code secret. On reste connectée un an sur cet appareil.
+   Pour sortir : « 🔒 Quitter la gestion » en bas du menu.
+
+
+▶ AJOUTER DES VIDÉOS (comme sur Grand Écart, plus besoin de data.py)
+   1. Sur YouTube : bouton « Partager » puis « Copier le lien ».
+      Ça marche avec : une PLAYLIST, une VIDÉO toute seule, ou une CHAÎNE entière.
+   2. Sur le site : « ➕ Ajouter des vidéos » (dans le menu) ou « ➕ Ajouter » (page d'un créateur).
+      Astuce : sur l'ordinateur, faire juste Ctrl+V n'importe où sur la page.
+   3. Le site lit le lien et propose tout seul le créateur, la catégorie,
+      et la liste des vidéos cochées. Celles déjà sur le site sont grisées.
+   4. « Ajouter ». Les nouvelles vidéos arrivent en haut de la catégorie.
+
+   🔁 « Suivre cette playlist » : les vidéos qui sortiront plus tard dans cette
+      playlist seront proposées toutes seules, déjà rangées dans la bonne catégorie.
+
+
+▶ LES AUTRES VIDÉOS DE CHAQUE CRÉATEUR (détection automatique)
+   En gestion, le site regarde la chaîne YouTube de chaque créateur et repère
+   les vidéos qui ne sont pas encore sur le site : le nombre apparaît en rouge
+   à côté du créateur.
+   Sur sa page : « 🔔 Autres vidéos » -> cocher -> « Ranger dans » une catégorie -> « Ajouter »
+   ou « 🙈 Pas intéressée » pour ne plus les voir proposées.
+   Si le site s'est trompé de chaîne : ⚙️ (nom du créateur) > « Indiquer sa chaîne YouTube ».
+
+
+▶ RANGER
+   Sur la page d'un créateur :
+     ⚙️ (son nom)   : renommer, changer sa chaîne, le retirer du site ;
+     ⚙️ Catégorie    : renommer, ne plus suivre la playlist, supprimer (choisir d'abord la pastille) ;
+     🗑 Ranger / supprimer : sous chaque vignette, « Déplacer vers… » et la poubelle.
+   Rien n'est jamais supprimé sur YouTube, seulement sur le site.
+
+
+▶ OÙ SONT RANGÉES LES VIDÉOS
+   Dans une base de données (comme Grand Écart) :
+     - en ligne : la base Neon (variable DATABASE_URL sur Render) ;
+     - sur l'ordinateur : le fichier videos.db (il n'est pas envoyé sur GitHub).
+   data.py ne sert plus qu'une fois : pour remplir une base toute neuve.
+   ⚠️ Les vidéos ajoutées sur l'ordinateur restent sur l'ordinateur,
+      celles ajoutées en ligne restent en ligne.
+
+
+▶ RÉGLAGES SUR RENDER (une seule fois)
+   Render > le site Isa-Zen > « Environment », ajouter :
+     DATABASE_URL = l'adresse d'une base Neon
+                    -> INDISPENSABLE, sinon Render efface les vidéos ajoutées à chaque mise à jour
+     MOT_DE_PASSE = le code secret de la gestion (sans lui, la gestion reste fermée)
+     SECRET_KEY   = une longue phrase au hasard
+   Render > « Settings » > Start Command :
+     gunicorn app:app --timeout 120
+     (le --timeout 120 laisse le temps de lire les très grandes playlists)
+
+
+▶ SI UN JOUR YOUTUBE NE RÉPOND PLUS
+   Le site lit YouTube grâce à l'outil « yt-dlp ». YouTube change parfois ses pages :
+   il suffit alors de le mettre à jour :   python -m pip install -U yt-dlp
+   (en ligne, Render prend la dernière version à chaque mise à jour du site).
