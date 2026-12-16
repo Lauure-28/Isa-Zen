@@ -144,11 +144,25 @@
     .ritual-oracle { background: linear-gradient(145deg, #e7f0e8, #fbf8ef); }
     .ritual-horoscope { background: linear-gradient(145deg, #f8eddf, #fbf8ef); }
     .horo-signe { margin: 0 0 .9rem; padding: 6px 16px; border-radius: 999px; background: rgba(255,255,255,.8); border: 1px solid #e6d2bd; font-weight: 700; font-size: .95rem; color: #28493f; }
-    .horo { width: 100%; text-align: left; max-height: 24rem; overflow-y: auto; padding: 4px 8px 4px 2px; overscroll-behavior: contain; scrollbar-width: thin; }
-    .horo-rubrique { margin: 0 0 1rem; }
-    .horo-rubrique h3 { margin: 0 0 .3rem; font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #b47752; }
-    .horo-rubrique p { margin: 0; font-size: .92rem; line-height: 1.6; color: #28493f; }
-    .horo-chance { margin: .2rem 0 1rem; text-align: center; font-size: .9rem; color: #28493f; }
+    .horo { width: 100%; }
+    @media (max-width: 640px) {
+      .ritual-horoscope { padding: 1.25rem 1rem !important; }
+      .horo-texte { padding: 12px 14px; font-size: .92rem; }
+    }
+    .horo-onglets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 .9rem; }
+    .horo-onglet {
+      display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; cursor: pointer;
+      border: 1px solid #ecd9c6; border-radius: .9rem; background: rgba(255,255,255,.65);
+      font: inherit; font-size: .74rem; font-weight: 700; color: #6b5a4c; transition: background .2s, color .2s;
+    }
+    .horo-onglet span { font-size: 1.15rem; line-height: 1.2; }
+    .horo-onglet.actif { background: #b47752; border-color: #b47752; color: #fff; }
+    .horo-texte { margin: 0; padding: 14px 16px; border-radius: 1rem; background: rgba(255,255,255,.7); text-align: left; font-size: .95rem; line-height: 1.65; color: #28493f; }
+    .horo-texte[hidden] { display: none; }
+    .horo-citation { margin: 1rem 0 0; padding: 0 .5rem; font-family: "Fraunces", serif; font-style: italic; font-size: 1rem; line-height: 1.5; color: #557c6d; }
+    .horo-clin { margin: .8rem 0 0; font-size: .85rem; line-height: 1.55; color: #28493f; }
+    .horo-chance { display: inline-block; margin: .9rem 0 .6rem; padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,.8); font-size: .85rem; color: #28493f; }
+    .horo-chance b { color: #b47752; letter-spacing: .05em; }
     .horo-source { display: block; text-align: center; font-size: .72rem; color: #8a9f95; text-decoration: none; }
     .horo-source:hover { text-decoration: underline; }
 
@@ -539,15 +553,26 @@
          <p class="horo-signe">♈ Bélier</p>
          {% if horoscope %}
          <div class="horo">
-           {% set icones = {"Amour": "💗", "Argent": "💰", "Santé": "🌿", "Travail": "💼", "Famille": "🏡", "Vie sociale": "🤝", "Citation du jour": "💬", "Clin d'oeil": "😉"} %}
-           {% for r in horoscope.rubriques if r.nom != "Nombre de chance" %}
-           <div class="horo-rubrique">
-             <h3>{{ icones.get(r.nom, "✨") }} {{ r.nom }}</h3>
-             <p>{{ r.texte }}</p>
+           {% set icones = {"Amour": "💗", "Argent": "💰", "Santé": "🌿", "Travail": "💼", "Famille": "🏡", "Vie sociale": "🤝"} %}
+           {% set rubriques = horoscope.rubriques | selectattr("nom", "in", icones) | list %}
+           <div class="horo-onglets" role="tablist" aria-label="Rubriques de l'horoscope">
+             {% for r in rubriques %}
+             <button type="button" role="tab" class="horo-onglet{% if loop.first %} actif{% endif %}" aria-selected="{{ 'true' if loop.first else 'false' }}" data-horo="{{ loop.index0 }}">
+               <span aria-hidden="true">{{ icones[r.nom] }}</span>{{ "Social" if r.nom == "Vie sociale" else r.nom }}
+             </button>
+             {% endfor %}
            </div>
+           {% for r in rubriques %}
+           <p class="horo-texte" role="tabpanel" data-horo-texte="{{ loop.index0 }}"{% if not loop.first %} hidden{% endif %}>{{ r.texte }}</p>
+           {% endfor %}
+           {% for r in horoscope.rubriques if r.nom == "Citation du jour" %}
+           <blockquote class="horo-citation">« {{ r.texte }} »</blockquote>
+           {% endfor %}
+           {% for r in horoscope.rubriques if r.nom == "Clin d'oeil" %}
+           <p class="horo-clin"><b>😉 Clin d'œil :</b> {{ r.texte }}</p>
            {% endfor %}
            {% for r in horoscope.rubriques if r.nom == "Nombre de chance" %}
-           <p class="horo-chance">🍀 Nombre de chance : <b>{{ r.texte }}</b></p>
+           <p class="horo-chance">🍀 Nombre de chance <b>{{ r.texte }}</b></p>
            {% endfor %}
            <a class="horo-source" href="{{ horoscope.source }}" target="_blank" rel="noopener">Source : AsiaFlash ↗</a>
          </div>
@@ -869,6 +894,12 @@
           (nom === 'Tout' ? 'Toutes les vidéos' : nom) + ' · ' + active.lastChild.textContent;
       }
       new MutationObserver(majCatMobile).observe(pastilles, { childList: true });
+
+      // Horoscope : une rubrique à la fois
+      document.querySelectorAll('.horo-onglet').forEach(o => o.addEventListener('click', () => {
+        document.querySelectorAll('.horo-onglet').forEach(x => { x.classList.toggle('actif', x === o); x.setAttribute('aria-selected', x === o); });
+        document.querySelectorAll('[data-horo-texte]').forEach(t => { t.hidden = t.dataset.horoTexte !== o.dataset.horo; });
+      }));
 
       // Téléphone : le menu ☰
       const boutonMenu = document.getElementById('bouton-menu');
