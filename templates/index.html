@@ -143,6 +143,13 @@
     }
     .ritual-oracle { background: linear-gradient(145deg, #e7f0e8, #fbf8ef); }
     .ritual-horoscope { background: linear-gradient(145deg, #f8eddf, #fbf8ef); }
+    .horo-signe { margin: 0 0 .9rem; padding: 6px 16px; border-radius: 999px; background: rgba(255,255,255,.8); border: 1px solid #e6d2bd; font-weight: 700; font-size: .95rem; color: #28493f; }
+    .horo-dates { margin: 0 0 .8rem; font-size: .75rem; font-weight: 700; color: #b47752; }
+    .horo-etoiles { letter-spacing: .1em; }
+    .horo-conseil { margin: 1rem 0 0; font-weight: 700; color: #557c6d; font-size: .95rem; }
+    .horo-infos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 1rem 0 0; padding: 0; list-style: none; }
+    .horo-infos li { background: rgba(255,255,255,.75); border-radius: 999px; padding: 5px 12px; font-size: .78rem; font-weight: 700; color: #28493f; }
+    .horo-infos span { display: block; font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #b47752; }
 
     .oracle-flip-container {
       perspective: 1000px;
@@ -274,9 +281,58 @@
     .pastille .menu-nb { min-width: 0; padding: 1px 7px; }
     .pastille.actif { background: var(--sage-deep); border-color: var(--sage-deep); color: #fff; }
     .pastille.actif .menu-nb { background: rgba(255,255,255,.22); color: #fff; }
+    /* Sur téléphone : un bouton « Catégorie : … ▾ » qui ouvre la liste en grille */
+    .cat-mobile { display: none; }
     @media (max-width: 640px) {
-      .pastilles { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
-      .pastille { flex: 0 0 auto; }
+      .cat-mobile:not([hidden]) {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+        margin: 1.1rem 0 0; padding: 12px 16px; border-radius: 1.1rem; border: 1px solid var(--line);
+        background: #fff; font: inherit; color: var(--ink); text-align: left; cursor: pointer;
+        box-shadow: 0 6px 18px rgba(38,73,61,.07);
+      }
+      .cat-mobile-texte { display: grid; gap: 2px; min-width: 0; }
+      .cat-mobile-texte small { font-size: .68rem; font-weight: 700; color: var(--sage-deep); text-transform: uppercase; letter-spacing: .06em; }
+      .cat-mobile-texte b { font-size: .95rem; line-height: 1.3; }
+      .cat-mobile-fleche { flex: 0 0 auto; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--sage); color: var(--sage-deep); font-size: 1.1rem; transition: transform .2s; }
+      .cat-mobile[aria-expanded="true"] .cat-mobile-fleche { transform: rotate(180deg); }
+      .cat-mobile:not([hidden]) + .pastilles { display: none; }
+      .cat-mobile[aria-expanded="true"] + .pastilles {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: .6rem;
+        padding: 10px; border-radius: 1.1rem; background: rgba(255,255,255,.7); border: 1px solid var(--line);
+      }
+      .pastille { border-radius: .9rem; padding: 10px 12px; align-items: flex-start; justify-content: space-between; text-align: left; line-height: 1.3; font-size: .8rem; }
+      .pastille:first-child { grid-column: 1 / -1; }
+    }
+
+    /* ===== Téléphone : barre du haut et menu qui glisse ===== */
+    .barre-mobile { display: none; }
+    @media (max-width: 1023px) {
+      .barre-mobile {
+        display: flex; align-items: center; justify-content: space-between; position: fixed; top: 0; left: 0; right: 0; z-index: 75;
+        padding: 12px 18px; padding-top: max(12px, env(safe-area-inset-top));
+        background: rgba(255,255,252,.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+        border-bottom: 1px solid rgba(53,91,78,.12);
+      }
+      .marque-mobile { border: 0; background: none; padding: 0; font-size: 1.45rem; font-weight: 700; color: var(--ink); cursor: pointer; }
+      .bouton-menu {
+        width: 46px; height: 42px; display: grid; place-content: center; gap: 5px; border-radius: 14px; cursor: pointer;
+        border: 1px solid var(--line); background: #fff; box-shadow: 0 4px 12px rgba(38,73,61,.08);
+      }
+      .bouton-menu span { display: block; width: 20px; height: 2px; border-radius: 2px; background: var(--ink); transition: transform .25s, opacity .2s; }
+      .menu-ouvert .bouton-menu span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+      .menu-ouvert .bouton-menu span:nth-child(2) { opacity: 0; }
+      .menu-ouvert .bouton-menu span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+      .side-library {
+        position: fixed; top: 0; right: 0; bottom: 0; z-index: 70; width: min(20rem, 86vw); max-height: none; height: 100%;
+        padding-top: calc(80px + env(safe-area-inset-top)); border-bottom: 0; background: #fffffc; border-left: 1px solid rgba(53,91,78,.12);
+        transform: translateX(105%); transition: transform .28s ease; box-shadow: -12px 0 40px rgba(38,73,61,.18);
+      }
+      .menu-ouvert .side-library { transform: none; }
+      .side-library > header, .side-library > header + .sidebar-rule { display: none; }
+      .voile-menu { position: fixed; inset: 0; z-index: 65; background: rgba(30,50,43,.35); }
+      .menu-ouvert { overflow: hidden; }
+      .site-frame { padding-top: calc(68px + env(safe-area-inset-top)); }
+      .vue-videos { scroll-margin-top: 80px; }
     }
     .menu-nb { margin-left: auto; min-width: 26px; text-align: center; padding: 1px 8px; border-radius: 999px; background: var(--sage); color: var(--sage-deep); font-size: .72rem; font-weight: 700; }
 
@@ -331,9 +387,17 @@
  </head>
  <body data-template-id="__page-root">
   <div class="site-frame">
+   <!-- BARRE DU HAUT SUR TÉLÉPHONE -->
+   <header class="barre-mobile">
+     <button type="button" class="marque-mobile brand-mark" data-vue="accueil">ISA-ZEN</button>
+     <button type="button" class="bouton-menu" id="bouton-menu" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="menu-lateral">
+       <span></span><span></span><span></span>
+     </button>
+   </header>
+   <div class="voile-menu" id="voile-menu" hidden></div>
    
    <!-- SIDEBAR BIBLIOTHÈQUE ET FAVORIS -->
-   <aside class="side-library" aria-label="Bibliothèque de créateurs">
+   <aside class="side-library" id="menu-lateral" aria-label="Bibliothèque de créateurs">
     <header>
      <p data-template-id="library-title" class="canva-text brand-mark m-0 font-bold text-2xl">ISA-ZEN</p>
      <p data-template-id="library-subtitle" class="canva-text mb-0 mt-2 text-xs leading-relaxed text-[#557c6d]">Votre espace de ressourcement</p>
@@ -406,6 +470,10 @@
           </div>
         </div>
       </div>
+      <button type="button" class="cat-mobile" id="cat-mobile" aria-expanded="false" aria-controls="pastilles" hidden>
+        <span class="cat-mobile-texte"><small>Catégorie</small><b id="cat-mobile-nom"></b></span>
+        <span class="cat-mobile-fleche" aria-hidden="true">▾</span>
+      </button>
       <div class="pastilles" id="pastilles" role="group" aria-label="Catégories"></div>
       {% if gestion %}<div class="zone-gestion" id="zone-gestion"></div>{% endif %}
       <label class="recherche">
@@ -466,9 +534,17 @@
          <div class="mb-3 grid h-12 w-12 place-items-center rounded-full bg-white/70 text-[#b47752]">
           <i data-lucide="sun" class="h-6 w-6" aria-hidden="true"></i>
          </div>
-         <h2 class="serif text-2xl font-bold mb-4 text-[#28493f]">Horoscope du jour</h2>
-         <div class="font-comfortaa text-lg sm:text-xl leading-relaxed text-[#28493f] px-2">
-          {{ horoscope | safe }}
+         <h2 class="serif text-2xl font-bold mb-3 text-[#28493f]">Horoscope du jour</h2>
+         <p class="horo-signe">♈ Bélier</p>
+         <div class="horo">
+           <p class="horo-dates">{{ horoscope.dates }} · énergie <span class="horo-etoiles">{{ horoscope.energie }}</span></p>
+           <p class="font-comfortaa text-base sm:text-lg leading-relaxed text-[#28493f] px-1 m-0">{{ horoscope.texte }}</p>
+           <p class="horo-conseil">✨ {{ horoscope.conseil }}</p>
+           <ul class="horo-infos">
+             <li><span>Couleur</span>{{ horoscope.couleur }}</li>
+             <li><span>Pierre</span>{{ horoscope.pierre }}</li>
+             <li><span>Chiffre</span>{{ horoscope.chiffre }}</li>
+           </ul>
          </div>
        </div>
       </article>
@@ -766,7 +842,39 @@
 
       pastilles.addEventListener('click', e => {
         const p = e.target.closest('.pastille');
-        if (p) afficherAuteur(pidVue, Number(p.dataset.cid));
+        if (p) { fermerCategories(); afficherAuteur(pidVue, Number(p.dataset.cid)); }
+      });
+
+      // Téléphone : le bouton « Catégorie ▾ »
+      const catMobile = document.getElementById('cat-mobile');
+      function fermerCategories() { catMobile.setAttribute('aria-expanded', 'false'); }
+      catMobile.addEventListener('click', () => {
+        catMobile.setAttribute('aria-expanded', catMobile.getAttribute('aria-expanded') === 'true' ? 'false' : 'true');
+      });
+      function majCatMobile() {
+        const active = pastilles.querySelector('.pastille.actif');
+        catMobile.hidden = pastilles.children.length < 2;
+        if (!active) return;
+        const nom = active.firstChild.textContent;
+        document.getElementById('cat-mobile-nom').textContent =
+          (nom === 'Tout' ? 'Toutes les vidéos' : nom) + ' · ' + active.lastChild.textContent;
+      }
+      new MutationObserver(majCatMobile).observe(pastilles, { childList: true });
+
+      // Téléphone : le menu ☰
+      const boutonMenu = document.getElementById('bouton-menu');
+      const voileMenu = document.getElementById('voile-menu');
+      function menuOuvert(ouvert) {
+        document.body.classList.toggle('menu-ouvert', ouvert);
+        boutonMenu.setAttribute('aria-expanded', ouvert);
+        boutonMenu.setAttribute('aria-label', ouvert ? 'Fermer le menu' : 'Ouvrir le menu');
+        voileMenu.hidden = !ouvert;
+      }
+      boutonMenu.addEventListener('click', () => menuOuvert(!document.body.classList.contains('menu-ouvert')));
+      voileMenu.addEventListener('click', () => menuOuvert(false));
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') { menuOuvert(false); fermerCategories(); } });
+      document.getElementById('menu-lateral').addEventListener('click', e => {
+        if (e.target.closest('.menu-item')) menuOuvert(false);
       });
 
       document.querySelectorAll('[data-vue]').forEach(b => b.addEventListener('click', () => {

@@ -1,6 +1,5 @@
 from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 from flask_sqlalchemy import SQLAlchemy
-from deep_translator import GoogleTranslator
 import requests
 from datetime import datetime, date
 import random
@@ -11,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from data import VIDEOS_DATA
 import base
+import horoscope
 import youtube
 from youtube import ErreurYouTube
 
@@ -47,21 +47,6 @@ with app.app_context():
 # Les vidéos : dans la base (remplie avec data.py la toute première fois)
 base.initialiser(VIDEOS_DATA)
 
-def get_horoscope_api():
-    try:
-        url = "https://horoscope-app-api.vercel.app/api/v1/get-horoscope/daily?sign=aries&day=today"
-        response = requests.get(url, timeout=5)
-        if response.status_code == 200:
-            texte_anglais = response.json()['data']['horoscope']
-            try:
-                return GoogleTranslator(source='en', target='fr').translate(texte_anglais)
-            except Exception:
-                # Texte de secours élégant en français si la traduction bloque
-                return "Une énergie sereine et lumineuse vous accompagne aujourd'hui, prenez le temps d'accueillir l'instant présent."
-        return "Le ciel est calme, profitez de l'instant."
-    except Exception as e:
-        return "Une énergie sereine vous accompagne aujourd'hui, prenez le temps de respirer."
-
 @app.route('/apple-touch-icon.png')
 @app.route('/apple-touch-icon-precomposed.png')
 def icone_iphone():
@@ -83,7 +68,7 @@ def home():
     
     random.seed()
 
-    horoscope_du_jour = get_horoscope_api()
+    horoscope_du_jour = horoscope.du_jour()[0]   # le Bélier
 
     return render_template('index.html', 
                            carte=carte_du_jour, 
