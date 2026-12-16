@@ -144,12 +144,13 @@
     .ritual-oracle { background: linear-gradient(145deg, #e7f0e8, #fbf8ef); }
     .ritual-horoscope { background: linear-gradient(145deg, #f8eddf, #fbf8ef); }
     .horo-signe { margin: 0 0 .9rem; padding: 6px 16px; border-radius: 999px; background: rgba(255,255,255,.8); border: 1px solid #e6d2bd; font-weight: 700; font-size: .95rem; color: #28493f; }
-    .horo-dates { margin: 0 0 .8rem; font-size: .75rem; font-weight: 700; color: #b47752; }
-    .horo-etoiles { letter-spacing: .1em; }
-    .horo-conseil { margin: 1rem 0 0; font-weight: 700; color: #557c6d; font-size: .95rem; }
-    .horo-infos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 1rem 0 0; padding: 0; list-style: none; }
-    .horo-infos li { background: rgba(255,255,255,.75); border-radius: 999px; padding: 5px 12px; font-size: .78rem; font-weight: 700; color: #28493f; }
-    .horo-infos span { display: block; font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #b47752; }
+    .horo { width: 100%; text-align: left; max-height: 24rem; overflow-y: auto; padding: 4px 8px 4px 2px; overscroll-behavior: contain; scrollbar-width: thin; }
+    .horo-rubrique { margin: 0 0 1rem; }
+    .horo-rubrique h3 { margin: 0 0 .3rem; font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #b47752; }
+    .horo-rubrique p { margin: 0; font-size: .92rem; line-height: 1.6; color: #28493f; }
+    .horo-chance { margin: .2rem 0 1rem; text-align: center; font-size: .9rem; color: #28493f; }
+    .horo-source { display: block; text-align: center; font-size: .72rem; color: #8a9f95; text-decoration: none; }
+    .horo-source:hover { text-decoration: underline; }
 
     .oracle-flip-container {
       perspective: 1000px;
@@ -536,16 +537,24 @@
          </div>
          <h2 class="serif text-2xl font-bold mb-3 text-[#28493f]">Horoscope du jour</h2>
          <p class="horo-signe">♈ Bélier</p>
+         {% if horoscope %}
          <div class="horo">
-           <p class="horo-dates">{{ horoscope.dates }} · énergie <span class="horo-etoiles">{{ horoscope.energie }}</span></p>
-           <p class="font-comfortaa text-base sm:text-lg leading-relaxed text-[#28493f] px-1 m-0">{{ horoscope.texte }}</p>
-           <p class="horo-conseil">✨ {{ horoscope.conseil }}</p>
-           <ul class="horo-infos">
-             <li><span>Couleur</span>{{ horoscope.couleur }}</li>
-             <li><span>Pierre</span>{{ horoscope.pierre }}</li>
-             <li><span>Chiffre</span>{{ horoscope.chiffre }}</li>
-           </ul>
+           {% set icones = {"Amour": "💗", "Argent": "💰", "Santé": "🌿", "Travail": "💼", "Famille": "🏡", "Vie sociale": "🤝", "Citation du jour": "💬", "Clin d'oeil": "😉"} %}
+           {% for r in horoscope.rubriques if r.nom != "Nombre de chance" %}
+           <div class="horo-rubrique">
+             <h3>{{ icones.get(r.nom, "✨") }} {{ r.nom }}</h3>
+             <p>{{ r.texte }}</p>
+           </div>
+           {% endfor %}
+           {% for r in horoscope.rubriques if r.nom == "Nombre de chance" %}
+           <p class="horo-chance">🍀 Nombre de chance : <b>{{ r.texte }}</b></p>
+           {% endfor %}
+           <a class="horo-source" href="{{ horoscope.source }}" target="_blank" rel="noopener">Source : AsiaFlash ↗</a>
          </div>
+         {% else %}
+         <p class="font-comfortaa text-[#28493f]">L'horoscope n'a pas pu être chargé pour le moment.<br>
+           <a class="horo-source" href="https://www.asiaflash.com/horoscope/horoscope-belier.html" target="_blank" rel="noopener">Le lire sur AsiaFlash ↗</a></p>
+         {% endif %}
        </div>
       </article>
 

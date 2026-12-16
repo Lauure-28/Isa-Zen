@@ -68,7 +68,7 @@ def home():
     
     random.seed()
 
-    horoscope_du_jour = horoscope.du_jour()[0]   # le Bélier
+    horoscope_du_jour = horoscope.du_jour()   # le Bélier, pris sur AsiaFlash
 
     return render_template('index.html', 
                            carte=carte_du_jour, 
